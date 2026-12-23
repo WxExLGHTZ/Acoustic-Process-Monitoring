@@ -136,13 +136,21 @@ if selected_file:
     audio_path = os.path.join(audio_dir, selected_file)
     
     # 🔹 Prediction-Button
+    # Streamlit führt das Skript bei jedem Klick neu aus. Deshalb wird die Vorhersage
+    # gemerkt, sonst gehen die Klicks auf "Bestätigen" und "Falsch" verloren.
     if st.button("🎯 Predict", use_container_width=True):
-        prediction = predict_label(audio_path)
+        st.session_state["prediction"] = predict_label(audio_path)
+        st.session_state["prediction_file"] = selected_file
+
+    # Nur anzeigen, wenn die Vorhersage zur ausgewählten Datei gehört
+    if st.session_state.get("prediction_file") == selected_file:
+        prediction = st.session_state["prediction"]
+        predicted_label = prediction["prediction_label"].iloc[0]
 
         st.write("### KI Vorhersage Ergebnisse")
         st.dataframe(prediction)  # Interaktive Tabelle
 
-        st.success(f"**📢 Prediction:** `{prediction['prediction_label'].iloc[0]}`")
+        st.success(f"**📢 Prediction:** `{predicted_label}`")
 
         # 🔹 Audio abspielen
         st.audio(audio_path, format="audio/wav")
@@ -153,9 +161,9 @@ if selected_file:
 
         with col1:
             if st.button("✔️ Bestätigen", use_container_width=True):
-                update_labels(selected_file, prediction)
+                update_labels(selected_file, predicted_label)
 
         with col2:
             if st.button("❌ Falsch - Ändern", use_container_width=True):
-                new_label = "NG" if prediction == "OK" else "OK"
+                new_label = "NG" if predicted_label == "OK" else "OK"
                 update_labels(selected_file, new_label)
